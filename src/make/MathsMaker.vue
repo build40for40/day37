@@ -7,7 +7,7 @@ import HeroOutfit from './HeroOutfit.vue'
 import MakerChoices from './MakerChoices.vue'
 import NumberStepper from './NumberStepper.vue'
 import NumberBlocks from './NumberBlocks.vue'
-import { createQuestion, decodeDesign, encodeDesign, heroes, loadDesign, makeQuestion, maths, objects, outfits, questionLimits, ranges, rewards, saveDesign, startingIngredients, worlds, type Design } from './design'
+import { createQuestion, decodeDesign, encodeDesign, heroes, loadDesign, makeQuestion, maths, objects, outfits, questionLimits, questionSentence, ranges, rewards, saveDesign, startingIngredients, worlds, type Design } from './design'
 
 const home = import.meta.env.BASE_URL
 const incoming = decodeDesign(window.location.hash)
@@ -19,6 +19,13 @@ const d = ref<Design>(incoming ?? (stop ? {
   object: stop.world === 'space' ? 'stars' : stop.world === 'sea' ? 'shells' : 'apples',
   name: '', questions: {},
 } : draft))
+// A stop's starting design applies once. A reload then keeps whatever was changed.
+if (stop && !incoming) {
+  saveDesign(d.value)
+  const url = new URL(window.location.href)
+  url.searchParams.delete('stop')
+  window.history.replaceState(window.history.state, '', url)
+}
 watch(d, (design) => {
   if (!viewingShared.value) saveDesign(design)
 }, { deep: true })
@@ -66,17 +73,7 @@ function setSecond(second: number) {
 
 const comparisonLabels = ['Top', 'Same', 'Bottom']
 const answerLabel = (value: number) => d.value.maths === 'compare' ? comparisonLabels[value] : value
-const questionText = computed(() => {
-  const { first, second } = question.value
-  const item = objects[d.value.object].label.toLowerCase()
-  const firstGroup = first === 1 ? item.slice(0, -1) : item
-  if (d.value.maths === 'spot') return 'Look at the pattern. How many can you spot at once?'
-  if (d.value.maths === 'compare') return 'Which row has more blocks? Top, bottom, or the same?'
-  if (d.value.maths === 'make') return `There are ${first}. How many more make ${d.value.range}?`
-  if (d.value.maths === 'add') return `You found ${first} ${firstGroup} and then ${second} more. How many altogether?`
-  if (d.value.maths === 'subtract') return `You had ${first} ${item}. Take away ${second}. How many are left?`
-  return `How many ${item} can you see?`
-})
+const questionText = computed(() => questionSentence(d.value.maths, d.value.range, d.value.object, question.value))
 
 function speak(text: string) {
   if (!spoken) return
@@ -109,6 +106,7 @@ function resetQuestion(previous?: string) {
 function play() {
   random = gameRandom()
   completed.value = 0
+  shareOpen.value = false
   resetQuestion()
   mode.value = 'play'
   focusHeading()
@@ -138,7 +136,7 @@ function edit() {
   if (spoken) window.speechSynthesis.cancel()
   if (viewingShared.value) {
     viewingShared.value = false
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?maker=1`)
   }
   shareOpen.value = false
   mode.value = 'make'

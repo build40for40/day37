@@ -142,7 +142,10 @@ export function createQuestion(mode: Design['maths'], range: NumberRange, { firs
   if (mode === 'compare') return { first, second, answer, choices: [0, 1, 2], key }
 
   const minimum = mode === 'subtract' || mode === 'make' || answer === 0 ? 0 : 1
-  const start = Math.max(minimum, Math.min(answer - 1, limit - 2))
+  // Pick any run of three that holds the answer, so it isn't usually the middle number.
+  const lowest = Math.max(minimum, answer - 2)
+  const highest = Math.min(answer, limit - 2)
+  const start = lowest + Math.floor(random() * (highest - lowest + 1))
   const choices = [start, start + 1, start + 2]
   for (let index = choices.length - 1; index > 0; index--) {
     const swap = Math.floor(random() * (index + 1))
@@ -151,6 +154,17 @@ export function createQuestion(mode: Design['maths'], range: NumberRange, { firs
     choices[swap] = value
   }
   return { first, second, answer, choices, key }
+}
+
+export function questionSentence(mode: Design['maths'], range: NumberRange, object: Design['object'], { first, second }: Ingredients) {
+  const plural = objects[object].label.toLowerCase()
+  const things = (count: number) => `${count} ${count === 1 ? plural.slice(0, -1) : plural}`
+  if (mode === 'spot') return 'Look at the pattern. How many can you spot at once?'
+  if (mode === 'compare') return 'Which row has more blocks? Top, bottom, or the same?'
+  if (mode === 'make') return `There ${first === 1 ? 'is' : 'are'} ${first}. How many more make ${range}?`
+  if (mode === 'add') return `You found ${things(first)} and then ${second} more. How many altogether?`
+  if (mode === 'subtract') return `You had ${things(first)}. Take away ${second}. How many are left?`
+  return `How many ${plural} can you see?`
 }
 
 /** Encode the playable design only. The fragment stays in the browser. */

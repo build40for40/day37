@@ -163,6 +163,11 @@ function toggleRobot() {
   stopRobot = playRobotStory((status) => { storyVoice.value = status })
 }
 
+function restart() {
+  try { localStorage.removeItem(progressKey) } catch { /* A reload still starts again. */ }
+  window.location.assign(base)
+}
+
 onBeforeUnmount(stopStory)
 
 </script>
@@ -245,7 +250,7 @@ onBeforeUnmount(stopStory)
         </template>
         <p v-if="finishedStop" class="source">{{ stop.fact }} <a :href="stop.source" target="_blank" rel="noopener">Grown-ups · Read about this stop</a></p>
       </article>
-      <Finale v-else-if="adventureComplete" />
+      <Finale v-else-if="adventureComplete" @restart="restart" />
     </section>
   </main>
 </template>

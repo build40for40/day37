@@ -6,6 +6,7 @@ import { totalBadges } from './stops'
 const base = import.meta.env.BASE_URL
 const heading = ref<HTMLElement>()
 const celebration = ref(0)
+const emit = defineEmits<{ restart: [] }>()
 const colours = ['#f7c859', '#ec91a6', '#8ad9c0', '#b6a4f5', '#f4f4ff']
 const confetti = Array.from({ length: 32 }, (_, index) => ({
   left: `${(index * 47 + 7) % 100}%`,
@@ -36,6 +37,7 @@ onMounted(() => heading.value?.focus())
     <p>Eight mysteries solved. The time map is complete!</p>
     <div class="actions">
       <button type="button" @click="celebration++">Celebrate again</button>
+      <button type="button" @click="emit('restart')">Start the adventure again</button>
       <a class="button" :href="`${base}?maker=1`">Make my own game</a>
     </div>
   </article>
