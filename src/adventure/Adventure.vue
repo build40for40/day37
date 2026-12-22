@@ -12,6 +12,7 @@ import { playRobotStory } from './robotStory'
 import { badgesPerStop, stops, totalBadges } from './stops'
 
 const base = import.meta.env.BASE_URL
+const first = `${base}?adventure=1`
 // The key keeps its old name so badges earned at /day39/ carry over.
 const progressKey = 'day39:adventure-badges'
 function savedBadges() {
@@ -93,7 +94,7 @@ function answer(value: number) {
 function continueStory() {
   if (finishedStop.value) {
     if (replayingStop) {
-      window.location.assign(base)
+      window.location.assign(first)
       return
     }
     stopStory()
@@ -165,7 +166,7 @@ function toggleRobot() {
 
 function restart() {
   try { localStorage.removeItem(progressKey) } catch { /* A reload still starts again. */ }
-  window.location.assign(base)
+  window.location.assign(first)
 }
 
 onBeforeUnmount(stopStory)
@@ -190,6 +191,7 @@ onBeforeUnmount(stopStory)
         {{ storyVoice === 'loading' ? 'Robot is getting ready…' : storyVoice === 'playing' ? 'Robot is telling a story.' : storyVoice === 'error' ? 'Robot couldn’t play the story. Tap Robot to try again.' : '' }}
       </p>
       <a v-if="!dinosaurStop" class="replay-mystery" :href="`${base}?dinosaur=1`">Replay the dinosaur mystery</a>
+      <a class="replay-mystery" :href="base">← The ten chapter story</a>
       <a :href="`${base}?maker=1`">Make my own game <span aria-hidden="true">↗</span></a>
     </header>
 

@@ -133,9 +133,12 @@ onBeforeUnmount(quiet)
 
 <template>
   <main class="story">
-    <a v-if="!chapter" :href="base">← The first adventure</a>
+    <nav v-if="!chapter">
+      <a :href="`${base}?maker=1`">Make my own game ↗</a>
+      <a :href="`${base}?adventure=1`">The first adventure</a>
+    </nav>
     <button v-else type="button" class="plain" @click="home">← All chapters</button>
-    <p class="eyebrow">{{ chapter ? `Chapter ${current! + 1} · ${chapter.when}` : 'Ten chapters, eighty numbers' }}</p>
+    <p class="eyebrow">{{ chapter ? `Chapter ${current! + 1} · ${chapter.when}` : 'Day 37 · Made for 5-year-olds' }}</p>
     <h1 ref="heading" tabindex="-1">{{ chapter ? (finished ? chapter.ending : chapter.title) : 'The History of the World in 80 Numbers' }}</h1>
 
     <template v-if="!chapter">
@@ -208,6 +211,7 @@ onBeforeUnmount(quiet)
 .story { max-width: 40rem; margin: auto; padding: 1rem; color: #202445; color-scheme: light; text-align: center; }
 :global(body:has(.story)) { background: #f8f3e9; }
 a { display: inline-block; color: #563580; font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem; }
 button { width: auto; min-height: 3rem; margin: .3rem 0 0; background: #553680; color: white; }
 button.plain { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
 .go { margin-inline: .25rem; }
