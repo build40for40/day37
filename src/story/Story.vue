@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
-import riverbank from '../adventure/dinosaur-art/riverbank.webp'
-import ferns from '../adventure/dinosaur-art/ferns.webp'
-import triceratops from '../adventure/dinosaur-art/triceratops.webp'
+import DinosaurTrail from '../adventure/DinosaurTrail.vue'
 import atlas from '../adventure/mystery-reveals.webp'
 import { chapters } from './chapters'
 import { oops, type Level, type Round } from './rounds'
@@ -37,6 +35,7 @@ const current = ref<number>()
 const rounds = ref<Round[]>([])
 const index = ref(0)
 const solved = ref(false)
+const stamps = ref(0)
 const finished = ref(false)
 const message = ref('')
 const play = ref(0)
@@ -44,7 +43,19 @@ const heading = ref<HTMLElement>()
 
 const chapter = computed(() => (current.value === undefined ? undefined : chapters[current.value]))
 const round = computed(() => rounds.value[index.value])
+const footprintGroups = computed(() => {
+  const task = round.value
+  if (task?.kind === 'choose' && task.visual?.type === 'dice') return task.visual.groups
+  if (task?.kind === 'stamp') return [task.have + stamps.value]
+  return []
+})
 const badges = computed(() => (finished.value ? 8 : index.value + Number(solved.value)))
+const dinosaurRevealed = computed(() => current.value === 0 && badges.value === 8)
+const prompt = computed(() => {
+  if (finished.value) return chapter.value?.cliff
+  if (dinosaurRevealed.value) return 'You found a Triceratops!'
+  return round.value?.ask
+})
 const found = (n: number) => {
   const which = Math.floor(n / 8)
   return done.value.includes(which) || (current.value === which && n % 8 < badges.value)
@@ -81,6 +92,7 @@ function open(which: number) {
   current.value = which
   rounds.value = chapters[which]!.rounds(level.value, Math.random)
   index.value = 0
+  stamps.value = 0
   solved.value = false
   finished.value = false
   message.value = ''
@@ -118,6 +130,7 @@ function onward() {
   } else {
     quiet()
     index.value++
+    stamps.value = 0
     solved.value = false
     message.value = ''
   }
@@ -160,36 +173,37 @@ onBeforeUnmount(quiet)
     </template>
 
     <template v-else>
-      <div :key="`${play}:${badges}`" class="scene" :class="{ shake: badges }" role="img" :aria-label="`${chapter.place}. ${badges} of 8 numbers found.`"
+      <div v-if="current !== 0" :key="`${play}:${badges}`" class="scene" :class="{ shake: badges }" role="img" :aria-label="`${chapter.place}. ${badges} of 8 numbers found.`"
         :style="{ background: `linear-gradient(${chapter.look.sky} 58%, ${chapter.look.ground} 58%)` }">
-        <template v-if="current === 0">
-          <img class="fill" :src="riverbank" alt="" />
-          <img v-if="badges" class="beast" :src="triceratops" alt="" :style="{ transform: `translateX(${badges === 8 ? 0 : 90 - badges * 7}%)` }" />
-          <img class="ferns" :src="ferns" alt="" />
-        </template>
-        <template v-else>
-          <span class="props">{{ chapter.look.props }}</span>
-          <span v-if="badges === 8 && pictures[current!] !== undefined" class="picture"
-            :style="{ backgroundImage: `url('${atlas}')`, backgroundPosition: `${(pictures[current!]! % 4) * 100 / 3}% ${Math.floor(pictures[current!]! / 4) * 100}%` }"></span>
-          <span v-else class="prize" :style="{ opacity: .15 + badges * .1, fontSize: `${2.5 + badges * .4}rem` }">{{ chapter.look.prize }}</span>
-        </template>
+        <span class="props">{{ chapter.look.props }}</span>
+        <span v-if="badges === 8 && pictures[current!] !== undefined" class="picture"
+          :style="{ backgroundImage: `url('${atlas}')`, backgroundPosition: `${(pictures[current!]! % 4) * 100 / 3}% ${Math.floor(pictures[current!]! / 4) * 100}%` }"></span>
+        <span v-else class="prize" :style="{ opacity: .15 + badges * .1, fontSize: `${2.5 + badges * .4}rem` }">{{ chapter.look.prize }}</span>
         <span class="collected">{{ '●'.repeat(badges) }}{{ '○'.repeat(8 - badges) }}</span>
       </div>
 
       <section class="card">
         <div class="ask">
           <HeroOutfit :world="worlds[chapter.hero]" :hero="chapter.hero" class="hero" />
-          <p>{{ finished ? chapter.cliff : round!.ask }}</p>
+          <p>{{ prompt }}</p>
         </div>
-        <button v-if="spoken" type="button" class="plain" @click="say(finished ? chapter.cliff : round!.ask)">🔊 Read aloud</button>
+        <button v-if="spoken" type="button" class="plain" @click="prompt && say(prompt)">🔊 Read aloud</button>
+
+        <p v-if="index === 0 && !solved" class="intro">{{ chapter.intro }}</p>
+        <template v-if="current === 0">
+          <p class="trail-progress" :aria-label="`${badges} of 8 numbers found in this chapter`">
+            <span aria-hidden="true">{{ '●'.repeat(badges) }}{{ '○'.repeat(8 - badges) }}</span>
+          </p>
+          <DinosaurTrail :key="`${play}:${index}`" :groups="footprintGroups" :locked="solved" :reveal="dinosaurRevealed" />
+        </template>
 
         <template v-if="finished">
           <button v-if="current! < chapters.length - 1" type="button" class="go" @click="open(current! + 1)">Next chapter</button>
           <button type="button" class="plain go" @click="home">All chapters</button>
         </template>
         <template v-else>
-          <p v-if="index === 0 && !solved" class="intro">{{ chapter.intro }}</p>
-          <RoundView :key="`${play}:${index}`" :round="round!" :solved="solved" @answer="answer" @change="message = ''" />
+          <RoundView :key="`${play}:${index}`" :round="round!" :solved="solved" :footprint-board="current === 0"
+            @answer="answer" @change="message = ''" @stamp="stamps = $event" />
           <p class="message" role="status">{{ message }}</p>
           <template v-if="solved">
             <p>{{ chapter.lines[index] }}</p>
@@ -223,14 +237,11 @@ h1 { margin: .2rem 0 .7rem; font-size: clamp(1.8rem, 8vw, 3.2rem); line-height: 
 .chapters button { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; margin: 0; }
 .chapters button > span:first-child { font-size: 1.8rem; }
 .scene { position: relative; overflow: hidden; height: clamp(10rem, 40vw, 18rem); border-radius: 1rem; }
-.scene img { position: absolute; }
-.fill { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 66%; }
-.beast { right: 22%; bottom: 12%; width: 66%; height: 82%; object-fit: contain; object-position: bottom; transition: transform .6s; }
-.ferns { right: -12%; bottom: 10%; width: 55%; height: 88%; object-fit: contain; object-position: bottom; }
 .props { position: absolute; inset: auto 0 8%; font-size: 2.6rem; letter-spacing: 2rem; white-space: nowrap; }
 .prize { position: absolute; inset: 14% 0 auto; line-height: 1.2; }
 .picture { position: absolute; left: 50%; top: 4%; height: 80%; aspect-ratio: 1; translate: -50% 0; background-size: 400% 200%; animation: arrive 1.4s ease-out both; }
 .collected { position: absolute; inset: .3rem .6rem auto auto; padding: 0 .4rem; border-radius: 1rem; background: #fffdf7; color: #553680; letter-spacing: .1em; }
+.trail-progress { margin: .55rem 0 0; color: #553680; letter-spacing: .15em; }
 .shake { animation: shake .4s ease-in-out; }
 .card { margin-top: .8rem; padding: 1rem; border: 2px solid #98ba78; border-radius: 1rem; background: #fffdf7; }
 .ask { display: flex; align-items: center; gap: .6rem; text-align: left; font-size: 1.15rem; font-weight: 800; }
@@ -242,5 +253,5 @@ h1 { margin: .2rem 0 .7rem; font-size: clamp(1.8rem, 8vw, 3.2rem); line-height: 
 .map li.found { background: #553680; color: white; font-weight: 800; }
 @keyframes shake { 30% { transform: translateY(5px); } 65% { transform: translateY(-3px); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(30%) scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .shake, .picture { animation: none; } .beast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shake, .picture { animation: none; } }
 </style>
