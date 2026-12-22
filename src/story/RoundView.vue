@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { compass, type Round } from './rounds'
 
-const props = defineProps<{ round: Round; solved: boolean }>()
-const emit = defineEmits<{ answer: [value: number]; change: [] }>()
+const props = defineProps<{ round: Round; solved: boolean; footprintBoard?: boolean }>()
+const emit = defineEmits<{ answer: [value: number]; change: []; stamp: [count: number] }>()
 
 // A new round gets a new component, so none of this needs resetting.
 const tapped = ref(0)
@@ -25,6 +25,10 @@ const showClock = computed(() => props.round.kind === 'clock' || (props.round.ki
 function changed(step: () => void) {
   step()
   emit('change')
+}
+function stamp(delta: number) {
+  changed(() => { tapped.value += delta })
+  emit('stamp', tapped.value)
 }
 function turn(quarters: number) {
   changed(() => {
@@ -50,7 +54,7 @@ function fair() {
 <template>
   <div class="round">
     <template v-if="round.kind === 'choose' && round.visual">
-      <div v-if="round.visual.type === 'dice'" class="row" role="img" :aria-label="`${round.visual.groups.join(' and ')} footprints`">
+      <div v-if="round.visual.type === 'dice' && !footprintBoard" class="row" role="img" :aria-label="`${round.visual.groups.join(' and ')} footprints`">
         <div v-for="(group, g) in round.visual.groups" :key="g" class="dice">
           <span v-for="cell in 9" :key="cell">{{ spots[group]?.includes(cell) ? '🐾' : '' }}</span>
         </div>
@@ -103,12 +107,12 @@ function fair() {
 
     <template v-else-if="round.kind === 'stamp'">
       <p v-if="round.label" class="pile">{{ round.label }}</p>
-      <div class="made" role="img" :aria-label="`${round.have + tapped} so far`">
+      <div v-if="!footprintBoard" class="made" role="img" :aria-label="`${round.have + tapped} so far`">
         <span v-for="n in round.have + tapped" :key="n" :class="{ fresh: n > round.have }">{{ round.icon }}</span>
       </div>
       <div v-if="!solved" class="buttons">
-        <button type="button" :disabled="round.have + tapped >= round.cap" @click="changed(() => tapped++)">{{ round.verb }}</button>
-        <button type="button" class="plain" :disabled="!tapped" @click="changed(() => tapped--)">Take one back</button>
+        <button type="button" :disabled="round.have + tapped >= round.cap" @click="stamp(1)">{{ round.verb }}</button>
+        <button type="button" class="plain" :disabled="!tapped" @click="stamp(-1)">Take one back</button>
         <button type="button" :disabled="!tapped" @click="emit('answer', tapped)">That’s enough</button>
       </div>
     </template>

@@ -35,6 +35,7 @@ const displayedBadges = computed(() => replayingStop ? clueNumber.value : badges
 const badgeGoal = replayingStop ? badgesPerStop : totalBadges
 const heading = ref<HTMLElement>()
 const clueHeading = ref<HTMLElement>()
+const dinosaurPrompt = ref<HTMLElement>()
 const feedback = ref('')
 const correct = ref(false)
 const choices = ref<number[]>([])
@@ -78,7 +79,8 @@ function answer(value: number) {
   if (correct.value || finishedStop.value) return
   if (value !== question.value.answer) {
     choices.value.push(value)
-    feedback.value = 'Count the pieces again, then tap another answer.'
+    feedback.value = dinosaurStop.value ? 'Check the footprints, then tap another answer.'
+      : 'Count the pieces again, then tap another answer.'
     return
   }
   correct.value = true
@@ -103,7 +105,8 @@ function continueStory() {
     playing.value = false
   }
   newQuestion()
-  focusHeading()
+  if (dinosaurStop.value) void nextTick(() => dinosaurPrompt.value?.focus())
+  else focusHeading()
 }
 
 const storyVoice = ref<'idle' | 'loading' | 'playing' | 'done' | 'error'>('idle')
@@ -149,6 +152,7 @@ function playClue() {
 function startStop() {
   playing.value = true
   if (storyVoice.value === 'idle' || storyVoice.value === 'error') playClue()
+  if (dinosaurStop.value) void nextTick(() => dinosaurPrompt.value?.focus())
 }
 
 function toggleRobot() {
@@ -210,7 +214,7 @@ onBeforeUnmount(stopStory)
         </li>
       </ol>
 
-      <article v-if="stop" class="scene" :class="stop.world">
+      <article v-if="stop" class="scene" :class="[stop.world, { dinosaur: dinosaurStop }]">
         <div class="scene-top">
           <HeroOutfit :world="stop.world" :hero="stop.hero" />
           <div>
@@ -221,8 +225,7 @@ onBeforeUnmount(stopStory)
         <section class="mystery-clue" aria-labelledby="clue-title">
           <div>
             <h3 id="clue-title" ref="clueHeading" tabindex="-1">{{ revealVisible ? (dinosaurStop ? 'You found a Triceratops!' : mystery?.reveal) : clueNumber ? `Clue ${clueNumber} of ${badgesPerStop}` : (dinosaurStop ? 'Who left these footprints?' : mystery?.question) }}</h3>
-            <DinosaurTrail v-if="dinosaurStop" :tracks="clueNumber" :reveal="revealVisible" />
-            <MysteryScene v-else-if="mystery" :key="active" :stop="active" :clues="clueNumber" :reveal="revealVisible"
+            <MysteryScene v-if="!dinosaurStop && mystery" :key="active" :stop="active" :clues="clueNumber" :reveal="revealVisible"
               :title="mystery.reveal" :progress="mystery.progress" :icon="stop.icon" />
             <p aria-live="polite">{{ clue }}</p>
           </div>
@@ -230,12 +233,19 @@ onBeforeUnmount(stopStory)
             {{ storyVoice === 'playing' || storyVoice === 'loading' ? 'Stop Robot' : 'Listen to Robot' }}
           </button>
         </section>
+        <template v-if="dinosaurStop">
+          <p v-if="playing && !correct" ref="dinosaurPrompt" class="prompt" tabindex="-1">How many footprints can you count?</p>
+          <DinosaurTrail :key="question.key"
+            :groups="playing ? [question.first] : []" :locked="correct" :reveal="revealVisible" />
+        </template>
         <template v-if="!playing">
           <button type="button" @click="startStop">{{ dinosaurStop ? 'Follow the footprints' : 'Start the mystery' }}</button>
         </template>
         <template v-else>
-          <p v-if="!finishedStop" class="prompt">{{ dinosaurStop ? 'How many footprints can you count?' : prompt }}</p>
-          <NumberBlocks v-if="!finishedStop" :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
+          <template v-if="!dinosaurStop && !finishedStop">
+            <p class="prompt">{{ prompt }}</p>
+            <NumberBlocks :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
+          </template>
           <div v-if="!correct" class="answers">
             <button v-for="choice in question.choices" :key="choice" type="button" :disabled="choices.includes(choice)" :class="{ wrong: choices.includes(choice) }" @click="answer(choice)">
               <span v-if="choices.includes(choice)" aria-hidden="true">✕</span>
@@ -292,6 +302,7 @@ button, .button { background: #553680; color: white; margin-top: .65rem; }
 :deep(.secondary) { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
 .replay-mystery { display: block; margin-bottom: .35rem; }
 .mystery-clue { margin: .85rem 0; padding: .9rem; border: 2px solid #8aaa5c; border-radius: .85rem; background: #fffdf1; }
+.dinosaur .mystery-clue { padding: clamp(.5rem, 2vw, .9rem); }
 .mystery-clue h3 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.6rem); line-height: 1.15; }
 .mystery-clue p { margin: .45rem 0 0; }
 .prompt { font-size: 1.2rem; font-weight: 800; }
