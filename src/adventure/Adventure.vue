@@ -12,6 +12,7 @@ import { playRobotStory } from './robotStory'
 import { badgesPerStop, stops, totalBadges } from './stops'
 
 const base = import.meta.env.BASE_URL
+// The key keeps its old name so badges earned at /day39/ carry over.
 const progressKey = 'day39:adventure-badges'
 function savedBadges() {
   try { return Number(localStorage.getItem(progressKey)) } catch { return 0 }
@@ -169,7 +170,7 @@ onBeforeUnmount(stopStory)
 <template>
   <main class="adventure">
     <header>
-      <p class="eyebrow">Day 39 · Made for 5-year-olds</p>
+      <p class="eyebrow">Day 37 · Made for 5-year-olds</p>
       <h1>The History of the World <em>in 80 Numbers</em></h1>
       <p>Help Robot, Frog and Dragon fill their time map. Play their adventure, or make one of your own.</p>
       <div class="crew">

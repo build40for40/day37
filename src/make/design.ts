@@ -62,7 +62,7 @@ export const outfits: Record<Design['world'], Record<Design['hero'], string>> = 
 const defaultDesign: Design = {
   world: 'space', hero: 'robot', object: 'stars', maths: 'count', range: 5, questions: {}, reward: 'party', name: '',
 }
-// Keep the original key so existing designs survive the move to Day 39.
+// Keep the original key so existing designs survive moves between days.
 const storageKey = 'day26:maths-maker'
 
 export function loadDesign(): Design {
