@@ -1,17 +1,35 @@
+import riverbank from '../adventure/dinosaur-art/playset.webp'
+import riverbankThumb from './art/dinosaur-thumb.webp'
+import cave from './art/cave.webp'
+import caveThumb from './art/cave-thumb.webp'
+import clay from './art/clay.webp'
+import clayThumb from './art/clay-thumb.webp'
+import pyramids from './art/pyramids.webp'
+import pyramidsThumb from './art/pyramids-thumb.webp'
+import star from './art/star.webp'
+import starThumb from './art/star-thumb.webp'
+import market from './art/market.webp'
+import marketThumb from './art/market-thumb.webp'
+import zero from './art/zero.webp'
+import zeroThumb from './art/zero-thumb.webp'
+import elephant from './art/elephant.webp'
+import elephantThumb from './art/elephant-thumb.webp'
+import press from './art/press.webp'
+import pressThumb from './art/press-thumb.webp'
+import moon from './art/moon.webp'
+import moonThumb from './art/moon-thumb.webp'
 import { between, compass, count, pick, s, shuffle, words, type Level, type Random, type Round } from './rounds'
 
 export interface Chapter {
   title: string
   when: string
-  place: string
   hero: 'robot' | 'frog' | 'dragon'
   intro: string
   /** One line of story for each of the eight badges. */
   lines: string[]
   ending: string
   cliff: string
-  /** Sky, ground and the things that live in the scene. */
-  look: { sky: string; ground: string; props: string; prize: string }
+  artwork: { image: string; thumbnail: string; alt: string }
   rounds: (level: Level, random: Random) => Round[]
 }
 
@@ -21,7 +39,7 @@ const by = (level: Level) => <T>(explorer: T, navigator: T) => (level === 'explo
 
 export const chapters: Chapter[] = [
   {
-    title: 'Who walked here?', when: '66 million years ago', place: 'A misty riverbank', hero: 'frog',
+    title: 'Who walked here?', when: '66 million years ago', hero: 'frog',
     intro: 'The ground goes THUD. Frog has found enormous footprints. Who made them?',
     lines: [
       'The tracks are fresh. Water is still trickling into one of them.',
@@ -34,7 +52,7 @@ export const chapters: Chapter[] = [
       'It’s a Triceratops! It gives Frog one slow blink and goes back to lunch.',
     ],
     ending: 'Whose hand is that?', cliff: 'Beside the giant print there is a small hand. People came millions of years after the dinosaurs.',
-    look: { sky: '#cfe3c2', ground: '#8f9a5c', props: '🌿🌴🌿', prize: '🦕' },
+    artwork: { image: riverbank, thumbnail: riverbankThumb, alt: 'A wooden riverbank surrounded by felt ferns.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -57,7 +75,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The cave of hands', when: 'Tens of thousands of years ago', place: 'A cave by firelight', hero: 'robot',
+    title: 'The cave of hands', when: 'Tens of thousands of years ago', hero: 'robot',
     intro: 'One campfire and a huge dark wall. The painters want every hand up before the fire goes out.',
     lines: [
       'A painter presses a hand to the cool stone.',
@@ -70,7 +88,7 @@ export const chapters: Chapter[] = [
       'Their hands are still there, saying hello across thousands of years.',
     ],
     ending: 'Out of fingers!', cliff: 'A painter counts sheep on their fingers and runs out. There are more sheep than fingers. Now what?',
-    look: { sky: '#3b2a26', ground: '#6b4a35', props: '🪨🔥🪨', prize: '🖐️' },
+    artwork: { image: cave, thumbnail: caveThumb, alt: 'Robot examines ochre handprints in a cave lit by a small fire.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -90,7 +108,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The clay that remembered', when: 'About 5,000 years ago', place: 'A busy river town', hero: 'dragon',
+    title: 'The clay that remembered', when: 'About 5,000 years ago', hero: 'dragon',
     intro: 'The goats are coming home. Did all of them make it? Nobody can remember.',
     lines: [
       'Dragon rolls a lump of wet clay.',
@@ -103,7 +121,7 @@ export const chapters: Chapter[] = [
       'The town’s memory is safe on a shelf.',
     ],
     ending: 'A mountain?', cliff: 'A trader arrives with a drawing of a mountain that people made.',
-    look: { sky: '#f4e0b0', ground: '#b9845a', props: '🐐🌾🏺', prize: '🧱' },
+    artwork: { image: clay, thumbnail: clayThumb, alt: 'Dragon presses a mark into a clay tablet as goats return to town.' },
     rounds: (level, random) => {
       const two = by(level)
       const top = two(10, 20)
@@ -126,7 +144,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The mountain we built', when: 'About 4,500 years ago', place: 'Golden sand by the Nile', hero: 'robot',
+    title: 'The mountain we built', when: 'About 4,500 years ago', hero: 'robot',
     intro: 'The next layer of blocks must go up before sunset. The work teams need help.',
     lines: [
       'The team sings and pulls the long rope.',
@@ -139,7 +157,7 @@ export const chapters: Chapter[] = [
       'The pyramid is finished. It is still standing today.',
     ],
     ending: 'A sail!', cliff: 'From the top, Robot sees the sea, and a little sail going far away.',
-    look: { sky: '#fbe3a2', ground: '#dcae62', props: '🌴🧱🐪', prize: '🔺' },
+    artwork: { image: pyramids, thumbnail: pyramidsThumb, alt: 'Robot arranges stone blocks at a pyramid beside the Nile.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -161,7 +179,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The star path', when: 'About 3,000 years ago', place: 'The Pacific at night', hero: 'frog',
+    title: 'The star path', when: 'About 3,000 years ago', hero: 'frog',
     intro: 'People are sailing far across the Pacific to find new islands. The stars are the map. Help the navigator.',
     lines: [
       'The canoe slips out past the reef.',
@@ -174,7 +192,7 @@ export const chapters: Chapter[] = [
       'Land! A tiny green island, right where the stars said.',
     ],
     ending: 'A silk thread', cliff: 'A bird drops a shiny silk thread on the deck. Where did that come from?',
-    look: { sky: '#17244f', ground: '#1f6d8a', props: '⭐🛶🐦', prize: '🏝️' },
+    artwork: { image: star, thumbnail: starThumb, alt: 'Frog follows the stars in a wooden canoe across the Pacific.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -193,7 +211,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The market at the end of the road', when: 'About 2,000 years ago', place: 'A lantern-lit market', hero: 'dragon',
+    title: 'The market at the end of the road', when: 'About 2,000 years ago', hero: 'dragon',
     intro: 'Camels, spices and ten languages at once. And some very hungry travellers.',
     lines: [
       'Everyone gets the same. Dragon is delighted.',
@@ -206,7 +224,7 @@ export const chapters: Chapter[] = [
       'The stalls close. Everyone goes to bed full.',
     ],
     ending: 'No mangoes', cliff: 'A stallholder sells Frog every single mango and has… what? How do you write that down?',
-    look: { sky: '#5b3a72', ground: '#a9663f', props: '🏮🐫🧵', prize: '🪙' },
+    artwork: { image: market, thumbnail: marketThumb, alt: 'Dragon inspects a balance scale at a lantern-lit market stall.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -227,7 +245,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The day nothing got a number', when: 'India, the year 628', place: 'A quiet courtyard', hero: 'robot',
+    title: 'The day nothing got a number', when: 'India, the year 628', hero: 'robot',
     intro: 'All the mangoes are gone. How do you write down nothing? Robot’s counter has gone wobbly.',
     lines: [
       'A scholar draws a small round mark in the sand.',
@@ -240,7 +258,7 @@ export const chapters: Chapter[] = [
       'Every computer today still uses zero. Robot takes a bow.',
     ],
     ending: 'BONG!', cliff: 'A gong sounds. Somewhere, an elephant is telling the time.',
-    look: { sky: '#ffd9b3', ground: '#c9764f', props: '🥭🪷📜', prize: '0️⃣' },
+    artwork: { image: zero, thumbnail: zeroThumb, alt: 'Robot studies an empty bowl in a sunlit courtyard.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -268,7 +286,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'The elephant clock', when: 'About 1206', place: 'A palace hall', hero: 'frog',
+    title: 'The elephant clock', when: 'About 1206', hero: 'frog',
     intro: 'The great elephant clock has stopped, and the feast starts soon.',
     lines: [
       'A cog clicks. The elephant opens one eye.',
@@ -281,7 +299,7 @@ export const chapters: Chapter[] = [
       'BONG! The elephant clock works. Let the feast begin!',
     ],
     ending: 'So many invitations', cliff: 'The feast invitations need copying. All of them. By hand.',
-    look: { sky: '#bfe0dd', ground: '#7d5a8c', props: '🕌🐘⏳', prize: '🕰️' },
+    artwork: { image: elephant, thumbnail: elephantThumb, alt: 'Frog looks up at a clock built on a model elephant.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -302,7 +320,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'A thousand pages', when: 'About 1455', place: 'A clanking print shop', hero: 'dragon',
+    title: 'A thousand pages', when: 'About 1455', hero: 'dragon',
     intro: 'The metal letters have spilled and the pages are coming out muddled.',
     lines: [
       'Dragon picks the letters up off the floor.',
@@ -315,7 +333,7 @@ export const chapters: Chapter[] = [
       'Stories and ideas are zooming all over the place.',
     ],
     ending: 'A person with wings', cliff: 'One page shows a drawing of a person with wings. Could people really fly?',
-    look: { sky: '#e8d9c0', ground: '#6d5446', props: '📜🪵📖', prize: '📚' },
+    artwork: { image: press, thumbnail: pressThumb, alt: 'Dragon watches a wooden printing press lower onto a sheet of paper.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
@@ -339,7 +357,7 @@ export const chapters: Chapter[] = [
     },
   },
   {
-    title: 'Footprints on the Moon', when: '1903 to 1969', place: 'A windy beach, then the Moon', hero: 'robot',
+    title: 'Footprints on the Moon', when: '1903 to 1969', hero: 'robot',
     intro: 'First a twelve second hop. Then a journey all the way to the Moon.',
     lines: [
       'The wind tugs at wooden wings.',
@@ -352,7 +370,7 @@ export const chapters: Chapter[] = [
       'A footprint in grey dust. The map is nearly whole.',
     ],
     ending: 'The map is whole!', cliff: 'All 80 numbers are home. One square on the map is blank. That one is for your story.',
-    look: { sky: '#0c1030', ground: '#9a9aa8', props: '🌍🚀⭐', prize: '👣' },
+    artwork: { image: moon, thumbnail: moonThumb, alt: 'Robot leaves tracks on the Moon with Earth in the sky.' },
     rounds: (level, random) => {
       const two = by(level)
       return eight((i) => {
