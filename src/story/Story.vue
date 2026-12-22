@@ -10,8 +10,6 @@ import RoundView from './RoundView.vue'
 const base = import.meta.env.BASE_URL
 const key = 'day37:story'
 const worlds = { frog: 'jungle', robot: 'space', dragon: 'jungle' } as const
-// Narration recorded for the first chapter. Later chapters are read by the device.
-const clips = [1, 2, 5, 6, 7, 8, 9, 10]
 
 function load(): { level: Level; done: number[] } {
   try {
@@ -55,6 +53,10 @@ const prompt = computed(() => {
   if (dinosaurRevealed.value) return 'You found a Triceratops!'
   return round.value?.ask
 })
+const passageClip = computed(() => {
+  if (finished.value) return 'ending'
+  return badges.value ? String(badges.value) : 'intro'
+})
 const found = (n: number) => {
   const which = Math.floor(n / 8)
   return done.value.includes(which) || (current.value === which && n % 8 < badges.value)
@@ -63,25 +65,46 @@ const total = computed(() => Array.from({ length: 80 }, (_, n) => n).filter(foun
 const next = computed(() => chapters.findIndex((_, n) => !done.value.includes(n)))
 const spoken = typeof window.speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
 
-let audio: HTMLAudioElement | undefined
+const storyPlaying = ref(false)
+let storyAudio: HTMLAudioElement | undefined
+
 function quiet() {
-  audio?.pause()
+  const previous = storyAudio
+  storyAudio = undefined
+  storyPlaying.value = false
+  previous?.pause()
   if (spoken) window.speechSynthesis.cancel()
 }
-function say(text: string) {
+
+function readQuestion() {
+  if (!spoken || !prompt.value) return
   quiet()
-  if (!spoken) return
-  const words = new SpeechSynthesisUtterance(text)
+  const words = new SpeechSynthesisUtterance(prompt.value)
   words.lang = 'en-GB'
-  words.rate = .85
+  words.rate = .9
   window.speechSynthesis.speak(words)
 }
-function narrate(badge: number) {
-  if (current.value !== 0) return say(chapter.value!.lines[badge]!)
+
+function playPassage() {
+  if (current.value === undefined) return
+
   quiet()
-  audio = new Audio(`${base}dinosaur/${badge < 0 ? 0 : clips[badge]}.mp3`)
-  // The words are on screen too, so a blocked clip loses nothing.
-  void audio.play().catch(() => {})
+  const audio = new Audio(`${base}story-voice/${current.value + 1}/${passageClip.value}.mp3`)
+  storyAudio = audio
+  storyPlaying.value = true
+  const finish = () => {
+    if (storyAudio !== audio) return
+    storyAudio = undefined
+    storyPlaying.value = false
+  }
+  audio.onended = finish
+  audio.onerror = finish
+  void audio.play().catch(finish)
+}
+
+function toggleStory() {
+  if (storyPlaying.value) quiet()
+  else playPassage()
 }
 
 function focusHeading() {
@@ -96,8 +119,7 @@ function open(which: number) {
   finished.value = false
   message.value = ''
   play.value++
-  if (which === 0) narrate(-1)
-  else say(chapters[which]!.intro)
+  playPassage()
   focusHeading()
 }
 function home() {
@@ -118,14 +140,14 @@ function answer(value: number) {
   }
   solved.value = true
   message.value = `Number ${current.value! * 8 + index.value + 1} is back on the map!`
-  narrate(index.value)
+  playPassage()
 }
 function onward() {
   if (index.value === 7) {
     finished.value = true
     if (!done.value.includes(current.value!)) done.value.push(current.value!)
     save()
-    say(chapter.value!.cliff)
+    playPassage()
     focusHeading()
     return
   }
@@ -186,7 +208,10 @@ onBeforeUnmount(quiet)
           <HeroOutfit :world="worlds[chapter.hero]" :hero="chapter.hero" class="hero" />
           <p ref="questionHeading" tabindex="-1">{{ prompt }}</p>
         </div>
-        <button v-if="spoken" type="button" class="plain" @click="prompt && say(prompt)">🔊 Read aloud</button>
+        <div class="listen">
+          <button type="button" class="plain" @click="toggleStory">{{ storyPlaying ? 'Stop story' : 'Hear the story' }}</button>
+          <button v-if="spoken && !finished && !solved" type="button" class="plain" @click="readQuestion">Read the question</button>
+        </div>
 
         <p v-if="index === 0 && !solved" class="intro">{{ chapter.intro }}</p>
         <DinosaurTrail v-if="current === 0" :key="`${play}:${index}`" :groups="footprintGroups" :locked="solved" :reveal="dinosaurRevealed" />
@@ -275,6 +300,7 @@ h1 { margin: .28rem 0 .85rem; font-size: clamp(1.9rem, 8vw, 3.3rem); line-height
 .card { padding: clamp(.75rem, 4vw, 1.15rem); border: 2px solid #d1bde1; border-radius: 1rem; background: #fffdf7; }
 .ask { display: flex; align-items: center; gap: .6rem; text-align: left; font-size: clamp(1.05rem, 4vw, 1.2rem); font-weight: 800; }
 .hero { flex: none; width: clamp(3rem, 12vw, 4.5rem); }
+.listen { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .intro { color: #5c4575; }
 .message { min-height: 1.6em; font-weight: 800; color: #38641e; }
 .map ol { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; padding: 0; font-size: .7rem; }
