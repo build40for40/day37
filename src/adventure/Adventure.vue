@@ -181,7 +181,7 @@ onBeforeUnmount(stopStory)
   <main class="adventure">
     <header>
       <p class="eyebrow">Day 37 · Made for 5-year-olds</p>
-      <h1>The History of the World <em>in 80 Numbers</em></h1>
+      <h1>The original <em>time adventure</em></h1>
       <p>Help Robot, Frog and Dragon fill their time map. Play their adventure, or make one of your own.</p>
       <div class="crew">
         <button class="robot-story" type="button" @click="toggleRobot">
@@ -195,7 +195,7 @@ onBeforeUnmount(stopStory)
         {{ storyVoice === 'loading' ? 'Robot is getting ready…' : storyVoice === 'playing' ? 'Robot is telling a story.' : storyVoice === 'error' ? 'Robot couldn’t play the story. Tap Robot to try again.' : '' }}
       </p>
       <a v-if="!dinosaurStop" class="replay-mystery" :href="`${base}?dinosaur=1`">Replay the dinosaur mystery</a>
-      <a class="replay-mystery" :href="base">← The ten chapter story</a>
+      <a class="replay-mystery" :href="base">← The main story</a>
       <a :href="`${base}?maker=1`">Make my own game <span aria-hidden="true">↗</span></a>
     </header>
 

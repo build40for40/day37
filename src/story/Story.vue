@@ -2,18 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
 import DinosaurTrail from '../adventure/DinosaurTrail.vue'
-import atlas from '../adventure/mystery-reveals.webp'
+import cover from './art/cover.webp'
 import { chapters } from './chapters'
 import { oops, type Level, type Round } from './rounds'
 import RoundView from './RoundView.vue'
 
 const base = import.meta.env.BASE_URL
 const key = 'day37:story'
-const worlds = { frog: 'jungle', robot: 'space', dragon: 'sea' } as const
+const worlds = { frog: 'jungle', robot: 'space', dragon: 'jungle' } as const
 // Narration recorded for the first chapter. Later chapters are read by the device.
 const clips = [1, 2, 5, 6, 7, 8, 9, 10]
-// Chapters that reuse a picture from the old adventure's reveal sheet.
-const pictures: Record<number, number> = { 1: 0, 2: 1, 3: 2, 8: 3, 9: 6 }
 
 function load(): { level: Level; done: number[] } {
   try {
@@ -40,6 +38,7 @@ const finished = ref(false)
 const message = ref('')
 const play = ref(0)
 const heading = ref<HTMLElement>()
+const questionHeading = ref<HTMLElement>()
 
 const chapter = computed(() => (current.value === undefined ? undefined : chapters[current.value]))
 const round = computed(() => rounds.value[index.value])
@@ -127,14 +126,15 @@ function onward() {
     if (!done.value.includes(current.value!)) done.value.push(current.value!)
     save()
     say(chapter.value!.cliff)
-  } else {
-    quiet()
-    index.value++
-    stamps.value = 0
-    solved.value = false
-    message.value = ''
+    focusHeading()
+    return
   }
-  focusHeading()
+  quiet()
+  index.value++
+  stamps.value = 0
+  solved.value = false
+  message.value = ''
+  void nextTick(() => questionHeading.value?.focus())
 }
 function startAgain() {
   done.value = []
@@ -146,15 +146,14 @@ onBeforeUnmount(quiet)
 
 <template>
   <main class="story">
-    <nav v-if="!chapter">
-      <a :href="`${base}?maker=1`">Make my own game ↗</a>
-      <a :href="`${base}?adventure=1`">The first adventure</a>
-    </nav>
-    <button v-else type="button" class="plain" @click="home">← All chapters</button>
-    <p class="eyebrow">{{ chapter ? `Chapter ${current! + 1} · ${chapter.when}` : 'Day 37 · Made for 5-year-olds' }}</p>
-    <h1 ref="heading" tabindex="-1">{{ chapter ? (finished ? chapter.ending : chapter.title) : 'The History of the World in 80 Numbers' }}</h1>
+    <button v-if="chapter" type="button" class="plain back" @click="home">← All chapters</button>
+    <header class="story-heading">
+      <p class="eyebrow">{{ chapter ? `Chapter ${current! + 1} · ${chapter.when}` : 'Day 37 · Made for 5-year-olds' }}</p>
+      <h1 ref="heading" tabindex="-1">{{ chapter ? (finished ? chapter.ending : chapter.title) : 'The History of the World in 80 Numbers' }}</h1>
+    </header>
 
     <template v-if="!chapter">
+      <img class="cover-art" :src="cover" alt="Robot, Frog and Dragon set out together to follow a trail of footprints." fetchpriority="high" />
       <p>A gust has blown the numbers off the world’s memory map. Help Robot, Frog and Dragon bring all 80 home.</p>
       <div class="levels" role="group" aria-label="Level">
         <button type="button" :class="{ plain: level !== 'explorer' }" :aria-pressed="level === 'explorer'" @click="choose('explorer')">Explorer<small>numbers to 10</small></button>
@@ -162,10 +161,10 @@ onBeforeUnmount(quiet)
       </div>
       <button v-if="next >= 0" type="button" class="go" @click="open(next)">{{ done.length ? 'Carry on' : 'Start' }}: chapter {{ next + 1 }}</button>
       <p v-else><strong>The map is whole!</strong></p>
-      <ol class="chapters">
+      <ol class="chapters" aria-label="Story chapters">
         <li v-for="(item, n) in chapters" :key="item.title">
           <button type="button" class="plain" @click="open(n)">
-            <span aria-hidden="true">{{ item.look.prize }}</span>
+            <img :src="item.artwork.thumbnail" alt="" loading="lazy" decoding="async" />
             <span>{{ n + 1 }}. {{ item.title }}<small>{{ item.when }}{{ done.includes(n) ? ' · found ✓' : '' }}</small></span>
           </button>
         </li>
@@ -173,29 +172,24 @@ onBeforeUnmount(quiet)
     </template>
 
     <template v-else>
-      <div v-if="current !== 0" :key="`${play}:${badges}`" class="scene" :class="{ shake: badges }" role="img" :aria-label="`${chapter.place}. ${badges} of 8 numbers found.`"
-        :style="{ background: `linear-gradient(${chapter.look.sky} 58%, ${chapter.look.ground} 58%)` }">
-        <span class="props">{{ chapter.look.props }}</span>
-        <span v-if="badges === 8 && pictures[current!] !== undefined" class="picture"
-          :style="{ backgroundImage: `url('${atlas}')`, backgroundPosition: `${(pictures[current!]! % 4) * 100 / 3}% ${Math.floor(pictures[current!]! / 4) * 100}%` }"></span>
-        <span v-else class="prize" :style="{ opacity: .15 + badges * .1, fontSize: `${2.5 + badges * .4}rem` }">{{ chapter.look.prize }}</span>
-        <span class="collected">{{ '●'.repeat(badges) }}{{ '○'.repeat(8 - badges) }}</span>
+      <img v-if="current !== 0" class="scene-art" :src="chapter.artwork.image" :alt="chapter.artwork.alt" />
+
+      <div class="chapter-progress">
+        <span>{{ badges }} of 8 numbers found</span>
+        <span class="progress-markers" aria-hidden="true">
+          <i v-for="n in 8" :key="n" :class="{ collected: n <= badges }"></i>
+        </span>
       </div>
 
       <section class="card">
         <div class="ask">
           <HeroOutfit :world="worlds[chapter.hero]" :hero="chapter.hero" class="hero" />
-          <p>{{ prompt }}</p>
+          <p ref="questionHeading" tabindex="-1">{{ prompt }}</p>
         </div>
         <button v-if="spoken" type="button" class="plain" @click="prompt && say(prompt)">🔊 Read aloud</button>
 
         <p v-if="index === 0 && !solved" class="intro">{{ chapter.intro }}</p>
-        <template v-if="current === 0">
-          <p class="trail-progress" :aria-label="`${badges} of 8 numbers found in this chapter`">
-            <span aria-hidden="true">{{ '●'.repeat(badges) }}{{ '○'.repeat(8 - badges) }}</span>
-          </p>
-          <DinosaurTrail :key="`${play}:${index}`" :groups="footprintGroups" :locked="solved" :reveal="dinosaurRevealed" />
-        </template>
+        <DinosaurTrail v-if="current === 0" :key="`${play}:${index}`" :groups="footprintGroups" :locked="solved" :reveal="dinosaurRevealed" />
 
         <template v-if="finished">
           <button v-if="current! < chapters.length - 1" type="button" class="go" @click="open(current! + 1)">Next chapter</button>
@@ -218,40 +212,74 @@ onBeforeUnmount(quiet)
       <ol><li v-for="n in 80" :key="n" :class="{ found: found(n - 1) }">{{ n }}</li></ol>
       <button v-if="!chapter && done.length" type="button" class="plain" @click="startAgain">Start the story again</button>
     </section>
+    <footer v-if="!chapter">
+      <a :href="`${base}?maker=1`">Make your own maths game ↗</a>
+    </footer>
   </main>
 </template>
 
 <style scoped>
-.story { max-width: 40rem; margin: auto; padding: 1rem; color: #202445; color-scheme: light; text-align: center; }
+.story { max-width: 44rem; margin: auto; padding: 1rem; color: #25203c; color-scheme: light; text-align: center; }
 :global(body:has(.story)) { background: #f8f3e9; }
-a { display: inline-block; color: #563580; font-weight: 700; }
-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem; }
 button { width: auto; min-height: 3rem; margin: .3rem 0 0; background: #553680; color: white; }
-button.plain { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
+button.plain { background: #fffdf8; color: #553680; border: 1px solid #cdbbdb; }
+.back { display: block; margin: 0 0 .7rem; }
 .go { margin-inline: .25rem; }
-small { display: block; font-weight: 500; font-size: .8rem; }
-.eyebrow { margin: .6rem 0 0; font-weight: 800; color: #553778; }
-h1 { margin: .2rem 0 .7rem; font-size: clamp(1.8rem, 8vw, 3.2rem); line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
-.levels { display: flex; justify-content: center; gap: .6rem; margin-bottom: .6rem; }
-.chapters { list-style: none; padding: 0; display: grid; gap: .4rem; }
-.chapters button { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; margin: 0; }
-.chapters button > span:first-child { font-size: 1.8rem; }
-.scene { position: relative; overflow: hidden; height: clamp(10rem, 40vw, 18rem); border-radius: 1rem; }
-.props { position: absolute; inset: auto 0 8%; font-size: 2.6rem; letter-spacing: 2rem; white-space: nowrap; }
-.prize { position: absolute; inset: 14% 0 auto; line-height: 1.2; }
-.picture { position: absolute; left: 50%; top: 4%; height: 80%; aspect-ratio: 1; translate: -50% 0; background-size: 400% 200%; animation: arrive 1.4s ease-out both; }
-.collected { position: absolute; inset: .3rem .6rem auto auto; padding: 0 .4rem; border-radius: 1rem; background: #fffdf7; color: #553680; letter-spacing: .1em; }
-.trail-progress { margin: .55rem 0 0; color: #553680; letter-spacing: .15em; }
-.shake { animation: shake .4s ease-in-out; }
-.card { margin-top: .8rem; padding: 1rem; border: 2px solid #98ba78; border-radius: 1rem; background: #fffdf7; }
-.ask { display: flex; align-items: center; gap: .6rem; text-align: left; font-size: 1.15rem; font-weight: 800; }
-.hero { flex: none; width: 4.5rem; }
+small { display: block; font-weight: 500; font-size: .8rem; color: #56456b; }
+.eyebrow { margin: 0; font-weight: 800; color: #553778; }
+h1 { margin: .28rem 0 .85rem; font-size: clamp(1.9rem, 8vw, 3.3rem); line-height: 1.03; letter-spacing: -.055em; text-wrap: balance; }
+.cover-art, .scene-art {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  border: 1px solid #c5ad89;
+  border-radius: 1.1rem;
+  background: #ede1ce;
+}
+.cover-art { height: clamp(9rem, 48vw, 18rem); object-position: 50% 62%; }
+.scene-art { aspect-ratio: 16 / 9; max-height: 22rem; }
+.levels { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .35rem; }
+.levels button { flex: 0 1 8rem; }
+.levels button:not(.plain) small { color: #f7ecff; }
+
+.chapters { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .55rem; }
+.chapters button {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  height: 100%;
+  padding: .45rem .6rem;
+  margin: 0;
+  text-align: left;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.chapters img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .45rem; background: #efdfc9; }
+.chapters small { margin-top: .2rem; }
+.chapter-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem .7rem;
+  padding: .55rem .15rem;
+  color: #553778;
+  font-size: .85rem;
+  font-weight: 750;
+}
+.progress-markers { display: flex; gap: .25rem; }
+.progress-markers i { display: block; width: .66rem; height: .66rem; border: 1.5px solid currentColor; border-radius: 50%; }
+.progress-markers .collected { background: #553778; }
+.card { padding: clamp(.75rem, 4vw, 1.15rem); border: 2px solid #d1bde1; border-radius: 1rem; background: #fffdf7; }
+.ask { display: flex; align-items: center; gap: .6rem; text-align: left; font-size: clamp(1.05rem, 4vw, 1.2rem); font-weight: 800; }
+.hero { flex: none; width: clamp(3rem, 12vw, 4.5rem); }
 .intro { color: #5c4575; }
 .message { min-height: 1.6em; font-weight: 800; color: #38641e; }
 .map ol { list-style: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; padding: 0; font-size: .7rem; }
 .map li { padding: .25rem 0; border-radius: .25rem; background: #ede6da; color: #6f675c; }
 .map li.found { background: #553680; color: white; font-weight: 800; }
-@keyframes shake { 30% { transform: translateY(5px); } 65% { transform: translateY(-3px); } }
-@keyframes arrive { from { opacity: 0; transform: translateY(30%) scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .shake, .picture { animation: none; } }
+footer a { display: inline-flex; min-height: 3rem; align-items: center; color: #563580; font-weight: 700; }
+button:focus-visible, .story a:focus-visible { outline: 3px solid #7750a4; outline-offset: 2px; }
 </style>

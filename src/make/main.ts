@@ -9,5 +9,7 @@ const query = new URLSearchParams(window.location.search)
 const maker = query.has('maker') || decodeDesign(window.location.hash)
 // The first adventure keeps its replay links. Everything else opens the ten chapter story.
 const adventure = ['adventure', 'dinosaur', 'mystery'].some((name) => query.has(name))
-document.title = 'The History of the World in 80 Numbers'
+document.title = maker ? 'Maths Toybox · Day 37'
+  : adventure ? 'The original time adventure · Day 37'
+    : 'The History of the World in 80 Numbers'
 createApp(maker ? MathsMaker : adventure ? Adventure : Story).mount('#app')

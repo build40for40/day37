@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
   <main class="maker">
     <a class="day-label" :href="home">← The story</a>
     <header class="mast">
-      <h1><ToyboxMark /> The History of the World in 80 Numbers</h1>
+      <h1><ToyboxMark /> Maths Toybox</h1>
       <p class="age-label">Made for 5-year-olds</p>
     </header>
 
