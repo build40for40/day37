@@ -153,13 +153,14 @@ onBeforeUnmount(quiet)
         </div>
         <span class="hidden">{{ round.groups.join(' and ') }} footprints</span>
       </template>
-      <div v-else-if="round.kind === 'stamp'" class="trail" role="img" :aria-label="`${round.have + stamped} of ${round.target} footprints`">
-        <span v-for="space in round.target" :key="space" :class="{ print: space <= round.have + stamped, new: space > round.have && space <= round.have + stamped }"></span>
+      <!-- Only stamped prints show. Empty spaces would give the answer away and hide any extras. -->
+      <div v-else-if="round.kind === 'stamp'" class="trail" role="img" :aria-label="`${round.have + stamped} footprints in the trail`">
+        <span v-for="space in round.have + stamped" :key="space" class="print" :class="{ new: space > round.have }"></span>
       </div>
 
       <div v-if="!solved && round.kind === 'stamp'" class="stamps">
-        <button type="button" :disabled="round.have + stamped >= highest[level]" @click="stamped++; thud()">Stamp 🐾</button>
-        <button type="button" class="plain" :disabled="!stamped" @click="stamped--">Rub one out</button>
+        <button type="button" :disabled="round.have + stamped >= highest[level]" @click="stamped++; message = ''; thud()">Stamp 🐾</button>
+        <button type="button" class="plain" :disabled="!stamped" @click="stamped--; message = ''">Rub one out</button>
         <button type="button" :disabled="!stamped" @click="answer(stamped)">That’s enough</button>
       </div>
       <!-- The number line stays after a hop, so Frog's landing spot can be seen. -->
@@ -211,8 +212,7 @@ button.plain { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
 .levels small { display: block; font-weight: 500; }
 .patches { display: flex; justify-content: center; gap: .8rem; margin: .7rem 0; }
 .mud { display: grid; grid-template-columns: repeat(3, 2.3rem); grid-auto-rows: 2.3rem; gap: .2rem; padding: .6rem; border-radius: 1rem; background: #c9a878; }
-.trail { display: grid; grid-template-columns: repeat(5, 2.3rem); grid-auto-rows: 2.3rem; justify-content: center; gap: .3rem; margin: .7rem 0; }
-.trail span { border-radius: .5rem; background: #e4d2b0; }
+.trail { display: grid; grid-template-columns: repeat(5, 2.3rem); grid-auto-rows: 2.3rem; justify-content: center; align-content: start; min-height: 2.3rem; gap: .3rem; margin: .7rem 0; }
 .giant, .print { clip-path: polygon(44% 100%, 29% 95%, 23% 81%, 27% 65%, 8% 56%, 2% 40%, 5% 25%, 15% 24%, 34% 42%, 33% 16%, 40% 4%, 51% 1%, 59% 12%, 58% 41%, 77% 24%, 89% 24%, 95% 35%, 88% 52%, 70% 65%, 73% 81%, 65% 95%); }
 .print, .trail span.print { background: #573922; }
 .trail span.new { background: #2f6b3a; }

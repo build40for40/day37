@@ -61,6 +61,9 @@ export function instruction(round: Round): string {
 /** What goes wrong, so a mistake is something to giggle at. */
 export function oops(round: Round, value: number): string {
   if (round.kind === 'spot') return 'Splat! Frog landed in a puddle. Look for little groups and try again.'
+  if (round.kind === 'stamp') {
+    return value > round.answer ? 'Boing! Too many footprints. Rub some out.' : 'Plop! The trail stops short. Stamp some more.'
+  }
   if (value > round.answer) return 'Boing! Frog hopped too far. Try a smaller number.'
   return 'Plop! Frog stopped short. Try a bigger number.'
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mulberry32 } from '../make/random'
-import { highest, instruction, makeRounds } from './rounds'
+import { highest, instruction, makeRounds, oops } from './rounds'
 
 describe('chapter one rounds', () => {
   it('stays in range for both levels', () => {
@@ -17,6 +17,12 @@ describe('chapter one rounds', () => {
         }
       }
     }
+  })
+
+  it('talks about footprints when stamping goes wrong', () => {
+    const round = { kind: 'stamp', have: 0, target: 4, answer: 4 } as const
+    expect(oops(round, 6)).toContain('Rub some out')
+    expect(oops(round, 2)).toContain('Stamp some more')
   })
 
   it('reads properly with one footprint', () => {
